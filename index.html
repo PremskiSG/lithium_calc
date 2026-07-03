@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LibertyStream — Lithium Carbonate Production Calculator</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:     #070b18;
+      --bg2:    #0c1424;
+      --bg3:    #111c30;
+      --nav:    #0d1220;
+      --crimson:#8c1f1f;
+      --crim2:  #b02828;
+      --border: #1a2d45;
+      --border2:#253850;
+      --text:   #e8edf3;
+      --muted:  #7a96b4;
+      --green:  #22c55e;
+      --red:    #e05c5c;
+      --radius: 8px;
+    }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 0 0 60px;
+    }
+
+    /* ── Header ── */
+    header {
+      background: var(--nav);
+      border-bottom: 2px solid var(--crimson);
+      padding: 14px 36px;
+      display: flex; align-items: center;
+      justify-content: space-between; gap: 20px;
+    }
+    .header-left { display: flex; align-items: center; gap: 14px; }
+    .header-logo { height: 34px; width: auto; display: block; }
+    .header-divider { width: 1px; height: 30px; background: var(--border2); }
+    .header-sub {
+      font-size: 0.72rem; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.07em; line-height: 1.4;
+    }
+    .header-controls { display: flex; align-items: flex-end; gap: 10px; flex-shrink: 0; }
+    .header-field { display: flex; flex-direction: column; gap: 4px; }
+    .header-field label {
+      font-size: 0.62rem; font-weight: 700;
+      letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted);
+    }
+    .header-field .hw {
+      display: flex; align-items: center;
+      background: rgba(0,0,0,0.4); border: 1px solid var(--border2);
+      border-radius: 5px; overflow: hidden; transition: border-color 0.2s;
+    }
+    .header-field .hw:focus-within { border-color: var(--crim2); }
+    .header-field input {
+      width: 96px; background: transparent; border: none; outline: none;
+      padding: 7px 9px; color: var(--text); font-size: 0.88rem; font-family: inherit;
+    }
+    .header-field .hu {
+      padding: 0 8px; font-size: 0.68rem; color: var(--muted);
+      border-left: 1px solid var(--border); white-space: nowrap;
+      align-self: stretch; display: flex; align-items: center;
+    }
+    .hcalc-btn {
+      padding: 0 20px; height: 34px; background: var(--crimson);
+      border: none; border-radius: 5px; color: #fff; font-size: 0.8rem;
+      font-weight: 800; cursor: pointer; letter-spacing: 0.08em;
+      text-transform: uppercase; transition: background 0.2s, transform 0.1s; white-space: nowrap;
+    }
+    .hcalc-btn:hover { background: var(--crim2); }
+    .hcalc-btn:active { transform: scale(0.98); }
+    @media (max-width: 860px) {
+      header { flex-wrap: wrap; padding: 14px 20px; }
+      .header-controls { width: 100%; }
+    }
+
+    /* ── Main two-column ── */
+    main { max-width: 1280px; margin: 0 auto; padding: 26px 28px 0; }
+    .page-layout {
+      display: grid; grid-template-columns: 1fr 330px;
+      gap: 24px; align-items: start;
+    }
+    .right-col-sticky { position: sticky; top: 20px; }
+    @media (max-width: 860px) {
+      .page-layout { grid-template-columns: 1fr; }
+      .right-col-sticky { position: static; }
+      main { padding: 20px 16px 0; }
+    }
+
+    /* ── Section label ── */
+    .section-label {
+      font-size: 0.65rem; font-weight: 700; letter-spacing: 0.13em;
+      text-transform: uppercase; color: var(--crimson); margin-bottom: 10px;
+    }
+
+    /* ── Site cards ── */
+    .site-card {
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 12px 14px; margin-bottom: 8px;
+    }
+    .site-card-header {
+      display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;
+    }
+    .site-card-title { font-size: 0.85rem; font-weight: 700; color: var(--text); }
+    .site-badge {
+      font-size: 0.62rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase;
+      padding: 2px 8px; border-radius: 20px;
+      background: rgba(140,31,31,0.18); color: #e07070; border: 1px solid rgba(140,31,31,0.4);
+    }
+    .site-header-right { display: flex; align-items: center; gap: 6px; }
+    .remove-site-btn {
+      background: transparent; border: 1px solid rgba(224,92,92,0.3); border-radius: 4px;
+      color: var(--red); font-size: 0.62rem; font-weight: 700; padding: 2px 7px;
+      cursor: pointer; letter-spacing: 0.05em; transition: background 0.15s, border-color 0.15s;
+    }
+    .remove-site-btn:hover { background: rgba(224,92,92,0.1); border-color: var(--red); }
+
+    /* Mode toggle (Site 1) */
+    .mode-toggle {
+      display: flex; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 5px; overflow: hidden; margin-bottom: 10px;
+    }
+    .mode-toggle button {
+      flex: 1; padding: 6px 8px; border: none; background: transparent;
+      color: var(--muted); font-size: 0.7rem; font-weight: 600;
+      cursor: pointer; transition: background 0.18s, color 0.18s;
+    }
+    .mode-toggle button.active { background: var(--crimson); color: #fff; font-weight: 700; }
+    .mode-toggle button:hover:not(.active) { background: rgba(255,255,255,0.05); color: var(--text); }
+
+    /* Location dropdown */
+    .loc-select {
+      width: 100%; padding: 6px 8px;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 5px; color: var(--text); font-size: 0.8rem;
+      font-family: inherit; cursor: pointer; outline: none;
+      transition: border-color 0.18s; appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%237a96b4' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 8px center;
+      padding-right: 28px;
+    }
+    .loc-select:focus { border-color: var(--crim2); }
+    .loc-select option { background: #0c1424; }
+
+    /* Input grid */
+    .input-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+    .f { display: flex; flex-direction: column; gap: 4px; }
+    .f label {
+      font-size: 0.62rem; font-weight: 700; color: var(--muted);
+      letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .f .iw {
+      display: flex; align-items: center;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 5px; overflow: hidden; transition: border-color 0.18s;
+    }
+    .f .iw:focus-within { border-color: var(--crim2); }
+    .f input {
+      flex: 1; background: transparent; border: none; outline: none;
+      padding: 6px 8px; color: var(--text); font-size: 0.82rem; font-family: inherit;
+    }
+    .f .u {
+      padding: 0 7px; font-size: 0.65rem; color: var(--muted);
+      border-left: 1px solid var(--border); white-space: nowrap;
+      align-self: stretch; display: flex; align-items: center;
+    }
+    .f .hint { font-size: 0.62rem; color: var(--muted); margin-top: 1px; }
+
+    /* Add site button */
+    .add-site-btn {
+      width: 100%; padding: 10px; background: transparent;
+      border: 1.5px dashed var(--border); border-radius: var(--radius);
+      color: var(--muted); font-size: 0.78rem; font-weight: 600; cursor: pointer;
+      margin-bottom: 10px; transition: border-color 0.2s, color 0.2s, background 0.2s;
+    }
+    .add-site-btn:hover { border-color: var(--crim2); color: #e07070; background: rgba(140,31,31,0.05); }
+
+    /* ── Results panel ── */
+    .results-label {
+      font-size: 0.65rem; font-weight: 700; letter-spacing: 0.13em;
+      text-transform: uppercase; color: var(--crimson); margin-bottom: 10px;
+    }
+    .empty-state {
+      background: var(--bg2); border: 1px dashed var(--border);
+      border-radius: var(--radius); padding: 40px 20px;
+      text-align: center; color: var(--muted); font-size: 0.82rem;
+    }
+    .empty-state svg { margin-bottom: 10px; opacity: 0.35; }
+    #results { display: none; }
+    #results.visible { display: block; }
+
+    #site-breakdown .site-result-card {
+      background: var(--bg3); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 10px 12px; margin-bottom: 6px;
+    }
+    .sr-title {
+      font-size: 0.62rem; font-weight: 700; color: #e07070;
+      text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 6px;
+    }
+    .sr-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 3px 0; border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+    .sr-row:last-child { border-bottom: none; }
+    .sr-row .sl { font-size: 0.72rem; color: var(--muted); }
+    .sr-row .sv { font-size: 0.76rem; font-weight: 600; color: var(--text); }
+
+    /* Totals card */
+    .totals-card {
+      background: linear-gradient(160deg, #0f1a30 0%, #14233c 100%);
+      border: 1px solid var(--crimson); border-radius: var(--radius); padding: 14px 16px;
+    }
+    .tc-title {
+      font-size: 0.62rem; font-weight: 700; letter-spacing: 0.1em;
+      text-transform: uppercase; color: #e07070; margin-bottom: 12px;
+    }
+    .totals-grid { display: flex; flex-direction: column; gap: 8px; }
+    .ti { display: flex; flex-direction: column; gap: 1px; }
+    .ti .tl {
+      font-size: 0.62rem; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600;
+    }
+    .ti .tv { font-size: 1.05rem; font-weight: 700; color: var(--text); }
+    .ti .tsub { font-size: 0.62rem; color: var(--muted); margin-top: 1px; }
+    .ti.profit .tl { color: #e07070; }
+    .ti.profit .tv { font-size: 1.3rem; color: var(--green); }
+    .ti.loss .tv { color: var(--red); }
+    .tdiv { height: 1px; background: var(--border); margin: 2px 0; }
+
+    /* Rubidium */
+    .rubidium-section { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
+    .rubidium-label {
+      font-size: 0.62rem; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px;
+    }
+    .rubidium-toggle {
+      display: flex; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 5px; overflow: hidden;
+    }
+    .rubidium-toggle button {
+      flex: 1; padding: 6px; border: none; background: transparent;
+      color: var(--muted); font-size: 0.75rem; font-weight: 700;
+      cursor: pointer; transition: background 0.18s, color 0.18s;
+    }
+    .rubidium-toggle button.yes-active { background: var(--green); color: #031a0a; }
+    .rubidium-toggle button.no-active { background: var(--border2); color: var(--text); }
+    .rubidium-note { font-size: 0.62rem; color: var(--green); margin-top: 5px; display: none; }
+    .rubidium-note.visible { display: block; }
+
+    /* Valuation section */
+    .valuation-section { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
+    .val-title {
+      font-size: 0.62rem; font-weight: 700; letter-spacing: 0.1em;
+      text-transform: uppercase; color: #e07070; margin-bottom: 8px;
+    }
+    .ti.stockprice .tl { color: #c5a84a; }
+    .ti.stockprice .tv { font-size: 1.3rem; color: #e8c96a; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <img class="header-logo"
+         src="https://libertystream.com/wp-content/uploads/2026/06/ls-logo-transparent-1024x683.png"
+         alt="LibertyStream" />
+    <div class="header-divider"></div>
+    <div class="header-sub">Infrastructure Partners<br>Lithium Carbonate Production Calculator</div>
+  </div>
+  <div class="header-controls">
+    <div class="header-field">
+      <label>Lithium Price</label>
+      <div class="hw">
+        <input type="number" id="lce-price" value="20000" min="0" step="500" />
+        <span class="hu">$/t</span>
+      </div>
+    </div>
+    <div class="header-field">
+      <label>OPEX</label>
+      <div class="hw">
+        <input type="number" id="opex" value="6200" min="0" step="100" />
+        <span class="hu">$/t</span>
+      </div>
+    </div>
+    <div class="header-field">
+      <label>EV/EBITDA</label>
+      <div class="hw">
+        <input type="number" id="ev-multiple" value="8" min="1" step="0.5" />
+        <span class="hu">×</span>
+      </div>
+    </div>
+    <div class="header-field">
+      <label>Shares Out.</label>
+      <div class="hw">
+        <input type="number" id="shares-out" value="140" min="1" step="1" />
+        <span class="hu">M</span>
+      </div>
+    </div>
+    <button class="hcalc-btn" onclick="calculate()">Calculate</button>
+  </div>
+</header>
+
+<main>
+  <div class="page-layout">
+
+    <!-- ── LEFT: Sites ── -->
+    <div class="left-col">
+      <div class="section-label">Production Sites</div>
+
+      <!-- Site 1 (fixed) -->
+      <div class="site-card">
+        <div class="site-card-header">
+          <div class="site-card-title">Permian Basin</div>
+          <div class="site-badge">Site 1</div>
+        </div>
+        <div class="mode-toggle">
+          <button id="s1-mode-bpd" onclick="setS1Mode('bpd')">↓ Barrels per Day</button>
+          <button id="s1-mode-lce" class="active" onclick="setS1Mode('lce')">↑ Target LCE Production</button>
+        </div>
+        <div class="input-grid">
+          <div class="f" id="s1-bpd-field" style="display:none;">
+            <label>Barrels per Day</label>
+            <div class="iw">
+              <input type="number" id="s1-bpd" value="75000" min="0" />
+              <span class="u">bpd</span>
+            </div>
+          </div>
+          <div class="f" id="s1-lce-field">
+            <label>Target LCE Production</label>
+            <div class="iw">
+              <input type="number" id="s1-target-lce" value="1000" min="0" step="10" />
+              <span class="u">t/yr</span>
+            </div>
+          </div>
+          <div class="f">
+            <label>Li Concentration in Brine</label>
+            <div class="iw">
+              <input type="number" id="s1-conc" value="25" min="0" step="0.1" />
+              <span class="u">mg/L</span>
+            </div>
+            <span class="hint">Permian Produced Water</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dynamic extra sites injected here -->
+      <div id="extra-sites"></div>
+
+      <button class="add-site-btn" id="add-site-btn" onclick="addSite()">+ Add Site</button>
+    </div>
+
+    <!-- ── RIGHT: Results ── -->
+    <div class="right-col">
+      <div class="right-col-sticky">
+        <div class="results-label">Results</div>
+        <div id="empty-state" class="empty-state">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M9 7H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3"/>
+            <rect x="9" y="3" width="6" height="5" rx="1"/>
+            <line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/>
+          </svg>
+          <div>Set your inputs and click <strong>Calculate</strong></div>
+        </div>
+
+        <div id="results">
+          <div id="site-breakdown"></div>
+
+          <div class="totals-card">
+            <div class="tc-title">Combined Totals</div>
+            <div class="totals-grid">
+              <div class="ti">
+                <span class="tl">Total Barrels per Day</span>
+                <span class="tv" id="r-total-bpd">—</span>
+                <span class="tsub" id="r-us-pct"></span>
+              </div>
+              <div class="ti">
+                <span class="tl">Lithium Carbonate (LCE)</span>
+                <span class="tv" id="r-total-lce">—</span>
+              </div>
+              <div class="tdiv"></div>
+              <div class="ti">
+                <span class="tl">Revenue</span>
+                <span class="tv" id="r-revenue">—</span>
+              </div>
+              <div class="ti loss">
+                <span class="tl">OPEX Total</span>
+                <span class="tv" id="r-opex-total">—</span>
+              </div>
+              <div class="tdiv"></div>
+              <div class="ti profit">
+                <span class="tl">Gross Profit</span>
+                <span class="tv" id="r-profit">—</span>
+              </div>
+
+              <div class="rubidium-section">
+                <div class="rubidium-label">Rubidium in ND water processed?</div>
+                <div class="rubidium-toggle">
+                  <button id="rub-no"  class="no-active" onclick="setRubidium(false)">No</button>
+                  <button id="rub-yes" onclick="setRubidium(true)">Yes</button>
+                </div>
+                <div class="rubidium-note" id="rubidium-note">+$20M Rubidium revenue included</div>
+              </div>
+
+              <div class="valuation-section">
+                <div class="val-title">Implied Valuation</div>
+                <div class="ti">
+                  <span class="tl">Enterprise Value</span>
+                  <span class="tv" id="r-ev">—</span>
+                </div>
+                <div style="height:6px;"></div>
+                <div class="ti stockprice">
+                  <span class="tl">Implied Stock Price</span>
+                  <span class="tv" id="r-stock">—</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<script>
+  const LITRES_PER_BBL = 158.9873;   // 42 US gal × 3.785411784 L/gal
+  const DAYS_PER_YEAR  = 340;        // operating uptime
+  const LCE_FACTOR     = 5.323;      // t Li₂CO₃ per t Li (MW-based)
+  const CONV_RATE      = 0.98;       // refining efficiency
+  const RECOVERY_RATE  = 94;         // extraction × recovery combined (0.97 × 0.97)
+  const CONC_PERMIAN = 25, CONC_ND = 75;
+  const LCE_PERMIAN  = 1000, LCE_ND = 500;
+  const RUBIDIUM_BONUS = 20_000_000;
+  const US_BPD_TOTAL   = 20_000_000;
+
+  let s1Mode = 'lce';
+  let rubidiumActive = false;
+  let lastCalc = null;
+  let siteIds = [];
+  let nextSiteId = 2;
+
+  /* ── Site 1 mode ── */
+  function setS1Mode(mode) {
+    s1Mode = mode;
+    document.getElementById('s1-mode-bpd').classList.toggle('active', mode === 'bpd');
+    document.getElementById('s1-mode-lce').classList.toggle('active', mode === 'lce');
+    document.getElementById('s1-bpd-field').style.display = mode === 'bpd' ? '' : 'none';
+    document.getElementById('s1-lce-field').style.display = mode === 'lce' ? '' : 'none';
+  }
+
+  /* ── Add / remove extra sites ── */
+  function addSite() {
+    const id  = nextSiteId++;
+    const num = siteIds.length + 2; // visible site number
+    siteIds.push(id);
+
+    const html = `
+      <div class="site-card" id="site-card-${id}">
+        <div class="site-card-header">
+          <div class="site-card-title" id="s${id}-title">Permian Basin</div>
+          <div class="site-header-right">
+            <div class="site-badge">Site ${num}</div>
+            <button class="remove-site-btn" onclick="removeSite(${id})">✕ Remove</button>
+          </div>
+        </div>
+
+        <div class="f" style="margin-bottom:10px;">
+          <label>Location</label>
+          <select class="loc-select" id="s${id}-location" onchange="onLocationChange(${id})">
+            <option value="permian">Permian Basin</option>
+            <option value="nd">North Dakota</option>
+          </select>
+        </div>
+
+        <div class="input-grid">
+          <div class="f">
+            <label>Target LCE Production</label>
+            <div class="iw">
+              <input type="number" id="s${id}-target-lce" value="${LCE_PERMIAN}" min="0" step="10" />
+              <span class="u">t/yr</span>
+            </div>
+            <span class="hint">Required bpd calculated</span>
+          </div>
+          <div class="f">
+            <label>Li Concentration in Brine</label>
+            <div class="iw">
+              <input type="number" id="s${id}-conc" value="${CONC_PERMIAN}" min="0" step="0.1" />
+              <span class="u">mg/L</span>
+            </div>
+          </div>
+        </div>
+      </div>`;
+
+    document.getElementById('extra-sites').insertAdjacentHTML('beforeend', html);
+    renumberSiteBadges();
+  }
+
+  function removeSite(id) {
+    siteIds = siteIds.filter(s => s !== id);
+    document.getElementById(`site-card-${id}`).remove();
+    renumberSiteBadges();
+  }
+
+  function renumberSiteBadges() {
+    siteIds.forEach((id, i) => {
+      const badge = document.querySelector(`#site-card-${id} .site-badge`);
+      if (badge) badge.textContent = `Site ${i + 2}`;
+    });
+  }
+
+  function onLocationChange(id) {
+    const loc = document.getElementById(`s${id}-location`).value;
+    document.getElementById(`s${id}-title`).textContent = loc === 'permian' ? 'Permian Basin' : 'North Dakota';
+    document.getElementById(`s${id}-conc`).value = loc === 'permian' ? CONC_PERMIAN : CONC_ND;
+    document.getElementById(`s${id}-target-lce`).value = loc === 'permian' ? LCE_PERMIAN : LCE_ND;
+  }
+
+  /* ── Formulas ── */
+  function calcLCE(bpd, recoveryPct, concMgL) {
+    const litres = LITRES_PER_BBL * bpd;
+    const kgDay  = litres * (recoveryPct / 100) * concMgL / 1_000_000;
+    const tYear  = kgDay * DAYS_PER_YEAR / 1000;
+    return tYear * CONV_RATE * LCE_FACTOR;
+  }
+
+  function calcBpdFromLCE(targetLCE, recoveryPct, concMgL) {
+    const tYear  = targetLCE / (CONV_RATE * LCE_FACTOR);
+    const kgDay  = tYear * 1000 / DAYS_PER_YEAR;
+    const litres = kgDay * 1_000_000 / ((recoveryPct / 100) * concMgL);
+    return litres / LITRES_PER_BBL;
+  }
+
+  /* ── Formatters ── */
+  function fmt(n)    { return new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(n); }
+  function fmtLCE(n) { return new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(n) + ' t/yr'; }
+  function fmtM(n) {
+    if (Math.abs(n) >= 1_000_000)
+      return '$' + new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n / 1_000_000) + 'M';
+    return '$' + new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(n);
+  }
+
+  /* ── Rubidium ── */
+  function setRubidium(active) {
+    rubidiumActive = active;
+    document.getElementById('rub-yes').className = active ? 'yes-active' : '';
+    document.getElementById('rub-no').className  = active ? '' : 'no-active';
+    document.getElementById('rubidium-note').classList.toggle('visible', active);
+    if (lastCalc) renderResults(lastCalc);
+  }
+
+  /* ── Calculate ── */
+  function calculate() {
+    const s1Conc     = parseFloat(document.getElementById('s1-conc').value) || 0;
+    let s1Bpd, s1LCE;
+    if (s1Mode === 'bpd') {
+      s1Bpd = parseFloat(document.getElementById('s1-bpd').value) || 0;
+      s1LCE = calcLCE(s1Bpd, RECOVERY_RATE, s1Conc);
+    } else {
+      const target = parseFloat(document.getElementById('s1-target-lce').value) || 0;
+      s1Bpd = calcBpdFromLCE(target, RECOVERY_RATE, s1Conc);
+      s1LCE = target;
+    }
+
+    const extraResults = siteIds.map((id, i) => {
+      const target   = parseFloat(document.getElementById(`s${id}-target-lce`).value) || 0;
+      const conc     = parseFloat(document.getElementById(`s${id}-conc`).value) || 0;
+      const loc      = document.getElementById(`s${id}-location`).value;
+      const bpd      = calcBpdFromLCE(target, RECOVERY_RATE, conc);
+      return { num: i + 2, bpd, lce: target, loc };
+    });
+
+    const totalBpd  = s1Bpd + extraResults.reduce((s, r) => s + r.bpd, 0);
+    const totalLCE  = s1LCE + extraResults.reduce((s, r) => s + r.lce, 0);
+    const lcePrice  = parseFloat(document.getElementById('lce-price').value) || 0;
+    const opexPTon  = parseFloat(document.getElementById('opex').value) || 0;
+    const baseRev   = totalLCE * lcePrice;
+    const opexTotal = totalLCE * opexPTon;
+
+    lastCalc = { s1Bpd, s1LCE, extraResults, totalBpd, totalLCE, baseRev, opexTotal };
+    renderResults(lastCalc);
+    document.getElementById('empty-state').style.display = 'none';
+    document.getElementById('results').classList.add('visible');
+  }
+
+  function renderResults({ s1Bpd, s1LCE, extraResults, totalBpd, totalLCE, baseRev, opexTotal }) {
+    const bonus   = rubidiumActive ? RUBIDIUM_BONUS : 0;
+    const revenue = baseRev + bonus;
+    const profit  = revenue - opexTotal;
+
+    // Per-site breakdown
+    let html = `
+      <div class="site-result-card">
+        <div class="sr-title">Permian Basin — Site 1</div>
+        <div class="sr-row"><span class="sl">Barrels per Day</span><span class="sv">${fmt(Math.round(s1Bpd))} bpd</span></div>
+        <div class="sr-row"><span class="sl">LCE Production</span><span class="sv">${fmtLCE(s1LCE)}</span></div>
+      </div>`;
+
+    for (const r of extraResults) {
+      const locLabel = r.loc === 'permian' ? 'Permian Basin' : 'North Dakota';
+      html += `
+        <div class="site-result-card">
+          <div class="sr-title">${locLabel} — Site ${r.num}</div>
+          <div class="sr-row"><span class="sl">Required Barrels/Day</span><span class="sv">${fmt(Math.round(r.bpd))} bpd</span></div>
+          <div class="sr-row"><span class="sl">LCE Production</span><span class="sv">${fmtLCE(r.lce)}</span></div>
+        </div>`;
+    }
+    document.getElementById('site-breakdown').innerHTML = html;
+
+    // Combined totals
+    const usPct = (totalBpd / US_BPD_TOTAL * 100);
+    document.getElementById('r-total-bpd').textContent  = fmt(Math.round(totalBpd)) + ' bpd';
+    document.getElementById('r-us-pct').textContent     = usPct.toFixed(3) + '% of US daily production';
+    document.getElementById('r-total-lce').textContent  = fmtLCE(totalLCE);
+    document.getElementById('r-revenue').textContent    = fmtM(revenue);
+    document.getElementById('r-opex-total').textContent = '(' + fmtM(opexTotal) + ')';
+
+    const profitEl = document.getElementById('r-profit');
+    profitEl.textContent = fmtM(profit);
+    profitEl.parentElement.classList.toggle('loss', profit < 0);
+    profitEl.style.color = profit >= 0 ? 'var(--green)' : 'var(--red)';
+
+    // Valuation
+    const evMultiple  = parseFloat(document.getElementById('ev-multiple').value) || 0;
+    const sharesM     = parseFloat(document.getElementById('shares-out').value) || 1;
+    const ev          = profit * evMultiple;
+    const stockPrice  = ev / (sharesM * 1_000_000);
+    document.getElementById('r-ev').textContent    = fmtM(ev);
+    document.getElementById('r-stock').textContent = '$' + stockPrice.toFixed(2) + ' / share';
+  }
+</script>
+
+</body>
+</html>
